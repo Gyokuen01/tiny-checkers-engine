@@ -5,21 +5,36 @@ def P(p,d):
  return json.load(u.urlopen(r))
 N=[0];T={};R=[0]
 C={'.':0,'b':1,'B':2,'w':-1,'W':-2}
+JB=[[]for _ in range(32)];JW=[[]for _ in range(32)];JK=[[]for _ in range(32)]
+SB=[[]for _ in range(32)];SW=[[]for _ in range(32)];SK=[[]for _ in range(32)]
+PT=[[0]*32 for _ in range(5)]
+for i in range(32):
+ r=i//4;f=2*(i%4)+(r&1);c=4 if 2<=f<=5 and 2<=r<=5 else 0
+ PT[3][i]=100+6*r+c+(8 if r==0 else 0)
+ PT[4][i]=250+c+(8 if r==0 else 0)
+ PT[1][i]=-100-6*(7-r)-c-(8 if r==7 else 0)
+ PT[0][i]=-250-c-(8 if r==7 else 0)
+ for a,d in((1,-1),(1,1),(-1,-1),(-1,1)):
+  x=r+a;y=f+d
+  if 0<=x<8 and 0<=y<8:
+   j=4*x+y//2;SK[i].append(j)
+   if a>0:SB[i].append(j)
+   else:SW[i].append(j)
+   v=r+2*a;w=f+2*d
+   if 0<=v<8 and 0<=w<8:
+    e=(j,4*v+w//2);JK[i].append(e)
+    if a>0:JB[i].append(e)
+    else:JW[i].append(e)
 def S(i):
  r=i//4
  return chr(97+2*(i%4)+(r&1))+str(r+1)
-def D(p):
- return((1,-1),(1,1))if p==1 else((-1,-1),(-1,1))if p==-1 else((1,-1),(1,1),(-1,-1),(-1,1))
 def J(b,i,t,o):
- p=b[i];r=i//4;f=2*(i%4)+(r&1);s=1 if p>0 else-1;z=0
- for a,c in D(p):
-  x=r+a;y=f+c;v=r+2*a;w=f+2*c
-  if 0<=x<8 and 0<=y<8 and 0<=v<8 and 0<=w<8:
-   j=4*x+y//2;k=4*v+w//2
-   if b[j]*s<0 and not b[k]:
-    z=1;n=b[:];n[j]=0;n[k]=n[i];n[i]=0
-    if(s>0 and v==7)or(s<0 and v==0):n[k]=2*s;o.append(t+[k])
-    else:J(n,k,t+[k],o)
+ p=b[i];s=1 if p>0 else-1;z=0
+ for j,k in JB[i] if p==1 else JW[i] if p==-1 else JK[i]:
+  if b[j]*s<0 and not b[k]:
+   z=1;n=b[:];n[j]=0;n[k]=n[i];n[i]=0
+   if(s>0 and k//4==7)or(s<0 and k//4==0):n[k]=2*s;o.append(t+[k])
+   else:J(n,k,t+[k],o)
  if not z and len(t)>1:o.append(t)
 def G(b,s):
  c=[]
@@ -29,12 +44,8 @@ def G(b,s):
  m=[]
  for i,p in enumerate(b):
   if p*s>0:
-   r=i//4;f=2*(i%4)+(r&1)
-   for a,d in D(p):
-    x=r+a;y=f+d
-    if 0<=x<8 and 0<=y<8:
-     j=4*x+y//2
-     if not b[j]:m.append([i,j])
+   for j in SB[i] if p==1 else SW[i] if p==-1 else SK[i]:
+    if not b[j]:m.append([i,j])
  return m
 def A(b,m):
  c=b[:];p=c[m[0]];c[m[0]]=0;g=0
@@ -48,12 +59,7 @@ def A(b,m):
 def E(b):
  t=0
  for i,p in enumerate(b):
-  if p:
-   r=i//4;f=2*(i%4)+(r&1);v=100 if p*p==1 else 250
-   if p*p==1:v+=6*(r if p>0 else 7-r)
-   if 2<=f<=5 and 2<=r<=5:v+=4
-   if(p>0 and r==0)or(p<0 and r==7):v+=8
-   t+=v if p>0 else-v
+  if p:t+=PT[p+2][i]
  return t
 def Q(b,s,a,e,q):
  v=E(b)*s
@@ -74,7 +80,7 @@ def F(b,s,d,a,e,l,n):
  N[0]+=1
  if N[0]>10000:raise StopIteration
  if d<=0:return Q(b,s,a,e,20)
- k=(bytes([x+2 for x in b]),s)
+ k=(tuple(b),s)
  mv=G(b,s)
  if not mv:return-100000+l
  t=T.get(k)
